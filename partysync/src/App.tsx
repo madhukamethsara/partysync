@@ -1,26 +1,20 @@
-
 import { useEffect, useState, type FormEvent } from "react";
 import type { PlaybackState, Room } from "./shared/protocol";
 import { socket } from "./socket";
 import { useServerClock } from "./hooks/useServerClock";
 import { applyPlayback, inviteRoomCode, mergeRoom } from "./utils/playback";
-import "./App.css";
-import KaraokePlayer from "./components/KaraokePlayer";
 import { extractYoutubeId } from "./utils/youtube";
+import LandingView from "./views/LandingView";
+import RoomView from "./views/RoomView";
+import "./App.css";
 
-type ConnectionStatus =
-  | "connecting"
-  | "connected"
-  | "disconnected";
+type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
 function App() {
-  const [status, setStatus] =
-    useState<ConnectionStatus>("connecting");
-
+  const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [name, setName] = useState("");
   const [joinCode, setJoinCode] = useState(() => inviteRoomCode(window.location.search));
   const [room, setRoom] = useState<Room | null>(null);
-
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
@@ -42,9 +36,7 @@ function App() {
       setStatus("disconnected");
       setRoom(null);
       setLoading(false);
-      setError(
-        "Connection lost. Please create or join a party again."
-      );
+      setError("Connection lost. Please create or join a party again.");
     }
 
     function onConnectError() {
@@ -86,9 +78,7 @@ function App() {
     };
   }, []);
 
-  async function handleCreate(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!name.trim()) {
@@ -101,11 +91,9 @@ function App() {
     setNotice("");
 
     try {
-      const response = await socket
-        .timeout(5000)
-        .emitWithAck("room:create", {
-          name: name.trim(),
-        });
+      const response = await socket.timeout(5000).emitWithAck("room:create", {
+        name: name.trim(),
+      });
 
       if (!response.success) {
         setError(response.message);
@@ -120,54 +108,46 @@ function App() {
     }
   }
 
-  
-async function handleChangeSong(
-  event: FormEvent<HTMLFormElement>
-) {
-  event.preventDefault();
+  async function handleChangeSong(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-  if (!isHost) {
-    setError("Only the host can change the song.");
-    return;
-  }
-
-  const videoId = extractYoutubeId(videoUrl);
-
-  if (!videoId) {
-    setError("Please enter a valid YouTube video URL.");
-    return;
-  }
-
-  setLoading(true);
-  setError("");
-  setNotice("");
-
-  try {
-    const response = await socket
-      .timeout(5000)
-      .emitWithAck("video:change", {
-        videoId,
-      });
-
-    if (!response.success) {
-      setError(response.message || "Could not change song.");
+    if (!isHost) {
+      setError("Only the host can change the song.");
       return;
     }
 
-    setVideoUrl("");
-    if (room?.videoId === videoId) setPlayerVersion((version) => version + 1);
-    setNotice("New karaoke song shared!");
-  } catch {
-    setError("Failed to update the song.");
-  } finally {
-    setLoading(false);
+    const videoId = extractYoutubeId(videoUrl);
+
+    if (!videoId) {
+      setError("Please enter a valid YouTube video URL.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await socket.timeout(5000).emitWithAck("video:change", {
+        videoId,
+      });
+
+      if (!response.success) {
+        setError(response.message || "Could not change song.");
+        return;
+      }
+
+      setVideoUrl("");
+      if (room?.videoId === videoId) setPlayerVersion((version) => version + 1);
+      setNotice("New karaoke song shared!");
+    } catch {
+      setError("Failed to update the song.");
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
-
-  async function handleJoin(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!name.trim() || !joinCode.trim()) {
@@ -180,12 +160,10 @@ async function handleChangeSong(
     setNotice("");
 
     try {
-      const response = await socket
-        .timeout(5000)
-        .emitWithAck("room:join", {
-          name: name.trim(),
-          code: joinCode.trim().toUpperCase(),
-        });
+      const response = await socket.timeout(5000).emitWithAck("room:join", {
+        name: name.trim(),
+        code: joinCode.trim().toUpperCase(),
+      });
 
       if (!response.success) {
         setError(response.message);
@@ -205,10 +183,7 @@ async function handleChangeSong(
     setError("");
 
     try {
-      await socket
-        .timeout(5000)
-        .emitWithAck("room:leave");
-
+      await socket.timeout(5000).emitWithAck("room:leave");
       setRoom(null);
       setNotice("You left the party.");
     } catch {
@@ -218,8 +193,7 @@ async function handleChangeSong(
     }
   }
 
-  const isHost =
-    room !== null && room.hostId === socket.id;
+  const isHost = room !== null && room.hostId === socket.id;
 
   const inviteUrl = new URL(window.location.pathname, window.location.origin);
   if (room) inviteUrl.searchParams.set("room", room.code);
@@ -231,28 +205,31 @@ async function handleChangeSong(
       await navigator.clipboard.writeText(value);
       setNotice(`${label} copied!`);
     } catch {
-      setError("Could not copy. Select and copy the invite link below, or share the room code.");
+      setError(
+        "Could not copy. Select and copy the invite link below, or share the room code.",
+      );
     }
   }
 
   return (
     <main className="app">
+      <div className="app-bg" aria-hidden="true" />
       <div className="container">
         <header className="header">
           <p className="eyebrow">LIVE KARAOKE, TOGETHER</p>
-          <h1><span aria-hidden="true">🎤</span> PartySync</h1>
-
+          <h1>
+            <span className="brand-mark" aria-hidden="true">♪</span> PartySync
+          </h1>
           <p className="subtitle">
             One Song. Many Screens. Everyone Sings.
           </p>
-
           <div className={`status ${status}`} role="status" aria-live="polite">
             <span className="status-dot" aria-hidden="true" />
             Backend {status}
           </div>
         </header>
 
-        {error && (
+        {error && !room && (
           <div className="alert error" role="alert">
             {error}
           </div>
@@ -265,202 +242,36 @@ async function handleChangeSong(
         )}
 
         {!room ? (
-          <section className="welcome-card">
-            <h2>Start Singing Together 🎶</h2>
-
-            <div className="field">
-              <label htmlFor="nickname">
-                Your Name
-              </label>
-
-              <input
-                id="nickname"
-                type="text"
-                placeholder="Enter your name"
-                value={name}
-                maxLength={24}
-                onChange={(event) =>
-                  setName(event.target.value)
-                }
-              />
-            </div>
-
-            <div className="action-grid">
-              <form
-                className="action-card"
-                onSubmit={handleCreate}
-              >
-                <h3>🎉 Create Party</h3>
-
-                <p>
-                  Start a new karaoke room
-                  and invite friends.
-                </p>
-
-                <button
-                  type="submit"
-                  disabled={
-                    loading ||
-                    status !== "connected" ||
-                    !name.trim()
-                  }
-                  aria-busy={loading}
-                >
-                  {loading ? "Creating party..." : "Create Party"}
-                </button>
-              </form>
-
-              <form
-                className="action-card"
-                onSubmit={handleJoin}
-              >
-                <h3>🎵 Join Party</h3>
-
-                <p>
-                  Have a room code?
-                  Join your friends.
-                </p>
-
-                <input
-                  type="text"
-                  placeholder="Enter room code"
-                  aria-label="Room code"
-                  value={joinCode}
-                  maxLength={6}
-                  onChange={(event) =>
-                    setJoinCode(
-                      event.target.value.toUpperCase()
-                    )
-                  }
-                />
-
-                <button
-                  type="submit"
-                  disabled={
-                    loading ||
-                    status !== "connected" ||
-                    !name.trim() ||
-                    !joinCode.trim()
-                  }
-                  aria-busy={loading}
-                >
-                  {loading ? "Joining party..." : "Join Party"}
-                </button>
-              </form>
-            </div>
-          </section>
+          <LandingView
+            name={name}
+            joinCode={joinCode}
+            loading={loading}
+            status={status}
+            onNameChange={setName}
+            onJoinCodeChange={setJoinCode}
+            onCreate={handleCreate}
+            onJoin={handleJoin}
+          />
         ) : (
-          <section className="room-card">
-            <span className="role-label">
-              {isHost ? "👑 Party Host" : "🎤 Guest"}
-            </span>
-
-            <h2>Karaoke Party</h2>
-
-            <p className="muted">
-              Share this code with your friends
-            </p>
-
-            <div className="room-code">
-              {room.code}
-            </div>
-
-            <div className="invite-actions">
-              <button
-                onClick={() => void copyInvite(inviteUrl.href, "Invite link")}
-              >
-                Copy Invite Link
-              </button>
-              <button
-                className="copy-btn"
-                onClick={() => void copyInvite(room.code, "Room code")}
-              >
-                Copy Room Code
-              </button>
-            </div>
-            <div className="invite-link">
-              <label htmlFor="invite-link">Invite link</label>
-              <input
-                id="invite-link"
-                type="text"
-                readOnly
-                value={inviteUrl.href}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-            </div>
-
-            {notice && (
-              <p className="muted" role="status">
-                {notice}
-              </p>
-            )}
-
-            {isHost && (
-              <form className="song-form" onSubmit={handleChangeSong}>
-                <label htmlFor="video-url">YouTube karaoke URL</label>
-                <input
-                  id="video-url"
-                  type="url"
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  value={videoUrl}
-                  onChange={(event) => setVideoUrl(event.target.value)}
-                  disabled={loading}
-                  required
-                />
-                <button type="submit" disabled={loading || status !== "connected" || !videoUrl.trim()}>
-                  {loading ? "Please wait..." : "Share Song"}
-                </button>
-              </form>
-            )}
-
-            {room.videoId ? (
-              <KaraokePlayer
-                key={isHost ? `${room.code}:host:${room.videoId}:${playerVersion}` : `${room.code}:guest`}
-                videoId={room.videoId}
-                playback={room.playback}
-                isHost={isHost}
-                canPublish={!loading}
-                socket={socket}
-                clockOffset={offsetMs}
-                refreshClock={refreshClock}
-                onPlayback={onPlayback}
-              />
-            ) : (
-              <p className="muted">
-                {isHost ? "Share a YouTube karaoke song to get started." : "Waiting for the host to choose a song."}
-              </p>
-            )}
-
-            <div className="participants">
-              <h3>
-                Party Members ({room.participants.length})
-              </h3>
-
-              <ul>
-                {room.participants.map((person) => (
-                  <li key={person.id}>
-                    <span>
-                      👤 {person.name}
-                    </span>
-
-                    <span className="member-role">
-                      {person.role === "host"
-                        ? "Host"
-                        : "Guest"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <button
-              className="leave-btn"
-              disabled={loading}
-              onClick={handleLeave}
-            >
-              {isHost ? "End Party" : "Leave Party"}
-            </button>
-          </section>
+          <RoomView
+            room={room}
+            isHost={isHost}
+            status={status}
+            loading={loading}
+            error={error}
+            notice={notice}
+            videoUrl={videoUrl}
+            playerVersion={playerVersion}
+            inviteUrl={inviteUrl.href}
+            socket={socket}
+            clockOffset={offsetMs}
+            refreshClock={refreshClock}
+            onPlayback={onPlayback}
+            onCopyInvite={copyInvite}
+            onVideoUrlChange={setVideoUrl}
+            onChangeSong={handleChangeSong}
+            onLeave={handleLeave}
+          />
         )}
       </div>
     </main>
